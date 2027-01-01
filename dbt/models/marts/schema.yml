@@ -1,0 +1,117 @@
+version: 2
+models:
+- name: dim_customer
+  description: One row per customer_id (order-specific customer/address), not one
+    row per person. Use customer_unique_id for distinct people.
+  columns:
+  - name: customer_id
+    description: Business key at the documented table grain.
+    tests:
+    - unique
+    - not_null
+- name: dim_product
+  description: Product and its original Portuguese category. Empty category becomes
+    unknown.
+  columns:
+  - name: product_id
+    description: Business key at the documented table grain.
+    tests:
+    - unique
+    - not_null
+- name: dim_seller
+  description: Seller location, preserving zip prefixes as strings.
+  columns:
+  - name: seller_id
+    description: Business key at the documented table grain.
+    tests:
+    - unique
+    - not_null
+- name: dim_date
+  description: One row per distinct source-local business date.
+  columns:
+  - name: date_key
+    description: Business key at the documented table grain.
+    tests:
+    - unique
+    - not_null
+- name: fct_order_items
+  description: One row per (order_id, order_item_id). Order status is retained so
+    metrics choose their scope explicitly.
+  columns:
+  - name: order_item_key
+    description: Business key at the documented table grain.
+    tests:
+    - unique
+    - not_null
+  - name: customer_id
+    tests:
+    - not_null
+    - relationships:
+        to: ref('dim_customer')
+        field: customer_id
+  - name: purchase_date_key
+    tests:
+    - not_null
+    - relationships:
+        to: ref('dim_date')
+        field: date_key
+  - name: product_id
+    tests:
+    - not_null
+    - relationships:
+        to: ref('dim_product')
+        field: product_id
+  - name: seller_id
+    tests:
+    - not_null
+    - relationships:
+        to: ref('dim_seller')
+        field: seller_id
+  - name: order_id
+    tests:
+    - not_null
+    - relationships:
+        to: ref('fct_order_delivery')
+        field: order_id
+  - name: item_value_brl
+    description: Brazilian real (BRL), not platform revenue or profit.
+    tests:
+    - not_null
+  - name: freight_value_brl
+    description: Brazilian real (BRL), not platform revenue or profit.
+    tests:
+    - not_null
+- name: fct_order_delivery
+  description: One row per order. Null is_late means ineligible/unknown and must not
+    count as on-time.
+  columns:
+  - name: order_id
+    description: Business key at the documented table grain.
+    tests:
+    - unique
+    - not_null
+  - name: customer_id
+    tests:
+    - not_null
+    - relationships:
+        to: ref('dim_customer')
+        field: customer_id
+  - name: purchase_date_key
+    tests:
+    - not_null
+    - relationships:
+        to: ref('dim_date')
+        field: date_key
+  - name: order_status
+    tests:
+    - not_null
+    - accepted_values:
+        values:
+        - approved
+        - canceled
+        - created
+        - delivered
+        - invoiced
+        - processing
+        - shipped
+        - unavailable

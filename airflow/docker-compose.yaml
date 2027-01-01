@@ -1,0 +1,46 @@
+x-common: &common
+  build:
+    context: ..
+    dockerfile: airflow/Dockerfile
+  env_file: .env
+  environment:
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@postgres/airflow
+    AIRFLOW__CORE__LOAD_EXAMPLES: 'false'
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: 'true'
+    PYTHONPATH: /opt/project:/opt/airflow/dags
+    DBT_PROFILES_DIR: /opt/project/dbt
+  volumes:
+    - ../:/opt/project
+    - ./dags:/opt/airflow/dags
+    - ./logs:/opt/airflow/logs
+  depends_on:
+    postgres:
+      condition: service_healthy
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: airflow
+      POSTGRES_DB: airflow
+    volumes: [postgres-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U airflow]
+      interval: 5s
+      retries: 10
+  init:
+    <<: *common
+    command: >-
+      bash -c 'airflow db migrate &&
+      airflow users create --username admin --password "$${AIRFLOW_ADMIN_PASSWORD}"
+      --firstname Local --lastname Admin --role Admin --email local@example.invalid'
+  webserver:
+    <<: *common
+    command: webserver
+    ports: ['127.0.0.1:8080:8080']
+  scheduler:
+    <<: *common
+    command: scheduler
+volumes:
+  postgres-data:

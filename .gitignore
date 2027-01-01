@@ -1,0 +1,27 @@
+.env
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+*.pem
+*.p8
+secrets/
+dbt/target/
+dbt/logs/
+dbt/profiles.yml
+airflow/logs/
+data/source/
+data/prepared/
+data/dashboard/
+data/powerbi/
+
+# Local-only Chinese docs and tooling
+docs/*.md
+.DS_Store
+.agents/
+.claude/
+.vscode/
+.github/modernize/
+dbt/.user.yml
+data/.wtest

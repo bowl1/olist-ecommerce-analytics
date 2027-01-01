@@ -1,0 +1,56 @@
+// Add each measure separately in Power BI. Table/column names use lowercase.
+// Set money to BRL fixed decimal; set rates to Percentage in the model UI.
+
+Orders = COUNTROWS(fct_order_delivery)
+
+Delivered Orders =
+CALCULATE([Orders], fct_order_delivery[order_status] = "delivered")
+
+Delivered Item Value BRL =
+CALCULATE(
+    SUM(fct_order_items[item_value_brl]),
+    fct_order_items[order_status] = "delivered"
+)
+
+Delivered Freight BRL =
+CALCULATE(
+    SUM(fct_order_items[freight_value_brl]),
+    fct_order_items[order_status] = "delivered"
+)
+
+Freight to Item Ratio =
+DIVIDE([Delivered Freight BRL], [Delivered Item Value BRL])
+
+Eligible Delivery Orders =
+COUNTROWS(
+    FILTER(fct_order_delivery, NOT ISBLANK(fct_order_delivery[is_late]))
+)
+
+Late Orders =
+CALCULATE([Orders], fct_order_delivery[is_late] = TRUE())
+
+Late Rate = DIVIDE([Late Orders], [Eligible Delivery Orders])
+
+Average Delivery Days = AVERAGE(fct_order_delivery[delivery_days])
+
+// Seller/product filters reach the item fact only. Transfer distinct order IDs
+// explicitly when analyzing delivery of orders involving those sellers/products.
+Seller Orders =
+CALCULATE(
+    [Orders],
+    KEEPFILTERS(TREATAS(VALUES(fct_order_items[order_id]), fct_order_delivery[order_id]))
+)
+
+Seller Eligible Delivery Orders =
+CALCULATE(
+    [Eligible Delivery Orders],
+    KEEPFILTERS(TREATAS(VALUES(fct_order_items[order_id]), fct_order_delivery[order_id]))
+)
+
+Seller Late Orders =
+CALCULATE(
+    [Late Orders],
+    KEEPFILTERS(TREATAS(VALUES(fct_order_items[order_id]), fct_order_delivery[order_id]))
+)
+
+Seller Late Rate = DIVIDE([Seller Late Orders], [Seller Eligible Delivery Orders])

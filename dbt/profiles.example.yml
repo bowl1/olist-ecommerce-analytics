@@ -1,0 +1,13 @@
+olist:
+  target: dev
+  outputs:
+    dev:
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT', 'unconfigured') }}"
+      user: "{{ env_var('SNOWFLAKE_USER', 'unconfigured') }}"
+      private_key_path: "{{ env_var('SNOWFLAKE_PRIVATE_KEY_PATH', '/tmp/unconfigured.p8') }}"
+      role: "{{ env_var('SNOWFLAKE_ROLE', 'SYSADMIN') }}"
+      database: ECOMMERCE
+      warehouse: ECOMMERCE_WH
+      schema: MARTS
+      threads: 1
